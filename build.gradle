@@ -53,13 +53,15 @@ if (project.hasProperty('antora')) {
 
 // TODO: remove this hack, see: https://github.com/nebula-plugins/nebula-release-plugin/issues/213
 def releaseStage = findProperty('release.stage')
-apply plugin: 'com.netflix.nebula.release'
-release.defaultVersionStrategy = nebula.plugin.release.git.opinion.Strategies.SNAPSHOT
+// bazelbub: nebula-release needs a .git tree (absent in the source tarball); pin version statically instead
+// apply plugin: 'com.netflix.nebula.release'
+// release.defaultVersionStrategy = nebula.plugin.release.git.opinion.Strategies.SNAPSHOT
 
 apply plugin: 'io.github.gradle-nexus.publish-plugin'
 
 allprojects {
     group = 'io.micrometer'
+    version = '1.15.12'
     ext.'release.stage' = releaseStage ?: 'SNAPSHOT'
 
     afterEvaluate { project -> println "I'm configuring $project.name with version $project.version" }
@@ -475,7 +477,8 @@ subprojects {
     }
 
     def check = tasks.findByName('check')
-    if (check) project.rootProject.tasks.releaseCheck.dependsOn check
+    def rc = project.rootProject.tasks.findByName('releaseCheck')  // bazelbub: nebula-release removed
+    if (check && rc) rc.dependsOn check
 }
 
 nexusPublishing {
